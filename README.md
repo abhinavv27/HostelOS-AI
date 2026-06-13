@@ -84,22 +84,6 @@ The AI service runs at **http://localhost:8000**.
    Replace `STUDENT` with `WARDEN`, `ADMIN`, `SECURITY`, or `GUEST` as needed.
 4. Sign in at `http://localhost:3000` — the middleware routes you to the correct dashboard based on your role.
 
----
-
-## Demo Flow (5 minutes)
-
-| Step | Action | URL |
-|------|--------|-----|
-| 1 | Student submits a complaint | `/student/complaints/new` |
-| 2 | Warden reviews AI-prioritized complaints | `/warden/complaints` |
-| 3 | Student applies for leave | `/student/leave/new` |
-| 4 | Warden approves leave → QR pass auto-generated | `/warden/leaves` |
-| 5 | Student views QR pass | `/student/gate-passes` |
-| 6 | Security scans QR token → ALLOW/DENY | `/security` |
-| 7 | Admin monitors analytics + AI insights | `/admin` |
-
----
-
 ## Architecture
 
 ```
@@ -130,7 +114,4 @@ The AI service runs at **http://localhost:8000**.
 | **AI**    | FastAPI, LangGraph, Gemini API                               |
 | **Auth**  | Clerk (5 roles: Student, Warden, Admin, Security, Guest)     |
 
-## Links
 
-- [PRD](docs/PRD.md)
-- [TRD](docs/TRD.md)
