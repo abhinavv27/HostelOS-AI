@@ -1,18 +1,50 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useUser } from "@clerk/nextjs";
 import { Header } from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { GraduationCap, Mail, MapPin, Hash } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { GraduationCap, Mail, MapPin, Hash, AlertCircle } from "lucide-react";
+
+interface StudentProfile {
+  id: string;
+  regNo: string;
+  phone: string;
+  enrollmentYear: number;
+  parentName: string;
+  parentPhone: string;
+  room: {
+    roomNumber: string;
+    floor: string;
+    hostel: { name: string };
+  } | null;
+  user: { name: string; email: string };
+}
 
 export default function ProfilePage() {
   const { user } = useUser();
+  const [profile, setProfile] = useState<StudentProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/students/me")
+      .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+      .then(setProfile)
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const roomLabel = profile?.room
+    ? `${profile.room.hostel.name}, Floor ${profile.room.floor}, Room ${profile.room.roomNumber}`
+    : "Not assigned";
 
   const details = [
-    { label: "Student ID", value: "STU-2024-0042", icon: Hash },
-    { label: "Email", value: user?.primaryEmailAddress?.emailAddress || "student@hostelos.ai", icon: Mail },
-    { label: "Room", value: "Block B, Floor 3, Room 307", icon: MapPin },
-    { label: "Course", value: "B.Tech Computer Science", icon: GraduationCap },
+    { label: "Registration No.", value: profile?.regNo || "\u2014", icon: Hash },
+    { label: "Email", value: user?.primaryEmailAddress?.emailAddress || profile?.user?.email || "student@hostelos.ai", icon: Mail },
+    { label: "Room", value: roomLabel, icon: MapPin },
+    { label: "Enrollment Year", value: profile?.enrollmentYear ? String(profile.enrollmentYear) : "\u2014", icon: GraduationCap },
   ];
 
   return (
@@ -34,10 +66,10 @@ export default function ProfilePage() {
               </div>
               <div>
                 <h2 className="text-xl font-semibold text-primary">
-                  {user?.fullName || "Student Name"}
+                  {user?.fullName || profile?.user?.name || "Student Name"}
                 </h2>
                 <p className="text-sm text-secondary">
-                  {user?.primaryEmailAddress?.emailAddress || "student@hostelos.ai"}
+                  {user?.primaryEmailAddress?.emailAddress || profile?.user?.email || "student@hostelos.ai"}
                 </p>
               </div>
             </div>
@@ -49,22 +81,34 @@ export default function ProfilePage() {
             <CardTitle>Personal Details</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {details.map((detail) => {
-                const Icon = detail.icon;
-                return (
-                  <div key={detail.label} className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-elevated">
-                      <Icon className="h-4 w-4 text-secondary" />
+            {error ? (
+              <div className="flex flex-col items-center justify-center py-8">
+                <AlertCircle className="h-10 w-10 text-danger mb-3" />
+                <p className="text-sm text-primary mb-1">Failed to load profile details</p>
+                <p className="text-xs text-tertiary">Please try again later.</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {details.map((detail) => {
+                  const Icon = detail.icon;
+                  return (
+                    <div key={detail.label} className="flex items-center gap-3">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-elevated">
+                        <Icon className="h-4 w-4 text-secondary" />
+                      </div>
+                      <div>
+                        <p className="text-xs text-tertiary">{detail.label}</p>
+                        {loading ? (
+                          <Skeleton className="h-4 w-40 mt-0.5" />
+                        ) : (
+                          <p className="text-sm text-primary">{detail.value}</p>
+                        )}
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs text-tertiary">{detail.label}</p>
-                      <p className="text-sm text-primary">{detail.value}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

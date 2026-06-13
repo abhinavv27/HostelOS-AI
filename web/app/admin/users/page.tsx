@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Header } from "@/components/layout/header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -14,25 +15,46 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, MoreHorizontal, UserPlus } from "lucide-react";
+import { Search, MoreHorizontal, UserPlus, AlertCircle, Users } from "lucide-react";
 
-const STUDENTS = [
-  { name: "Rahul Sharma", email: "rahul.sharma@hostel.edu", room: "A-101", status: "Active" as const },
-  { name: "Priya Patel", email: "priya.patel@hostel.edu", room: "B-204", status: "Active" as const },
-  { name: "Amit Singh", email: "amit.singh@hostel.edu", room: "A-305", status: "Active" as const },
-  { name: "Sneha Reddy", email: "sneha.reddy@hostel.edu", room: "C-102", status: "Inactive" as const },
-  { name: "Arjun Nair", email: "arjun.nair@hostel.edu", room: "B-110", status: "Active" as const },
-  { name: "Meera Joshi", email: "meera.joshi@hostel.edu", room: "A-208", status: "Active" as const },
-];
+interface Student {
+  id: string;
+  regNo: string;
+  phone: string;
+  enrollmentYear: string;
+  room: { roomNumber: string } | null;
+  user: { id: string; name: string; email: string; role: string };
+}
 
 export default function AdminUsers() {
   const [search, setSearch] = useState("");
+  const [students, setStudents] = useState<Student[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const filtered = STUDENTS.filter(
+  useEffect(() => {
+    async function fetchStudents() {
+      try {
+        setLoading(true);
+        setError(null);
+        const res = await fetch("/api/students");
+        if (!res.ok) throw new Error("Failed to fetch students");
+        const data = await res.json();
+        setStudents(Array.isArray(data) ? data : []);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "An error occurred");
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchStudents();
+  }, []);
+
+  const filtered = students.filter(
     (s) =>
-      s.name.toLowerCase().includes(search.toLowerCase()) ||
-      s.email.toLowerCase().includes(search.toLowerCase()) ||
-      s.room.toLowerCase().includes(search.toLowerCase()),
+      s.user.name.toLowerCase().includes(search.toLowerCase()) ||
+      s.user.email.toLowerCase().includes(search.toLowerCase()) ||
+      (s.room?.roomNumber ?? "").toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
@@ -59,38 +81,71 @@ export default function AdminUsers() {
               className="pl-9"
             />
           </div>
-          <span className="text-xs text-tertiary">{filtered.length} students</span>
+          <span className="text-xs text-tertiary">{loading ? "..." : `${filtered.length} students`}</span>
         </div>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Room</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-16">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.map((student) => (
-              <TableRow key={student.email}>
-                <TableCell className="font-medium text-primary">{student.name}</TableCell>
-                <TableCell>{student.email}</TableCell>
-                <TableCell>{student.room}</TableCell>
-                <TableCell>
-                  <Badge variant={student.status === "Active" ? "success" : "neutral"}>
-                    {student.status}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </Button>
-                </TableCell>
-              </TableRow>
+
+        {loading ? (
+          <div className="p-4 space-y-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-4">
+                <Skeleton className="h-5 w-32" />
+                <Skeleton className="h-5 w-48" />
+                <Skeleton className="h-5 w-16" />
+                <Skeleton className="h-5 w-16" />
+              </div>
             ))}
-          </TableBody>
-        </Table>
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <AlertCircle className="h-8 w-8 text-danger mb-3" />
+            <p className="text-sm text-secondary mb-1">Failed to load students</p>
+            <p className="text-xs text-tertiary mb-4">{error}</p>
+            <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
+              Retry
+            </Button>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <Users className="h-8 w-8 text-tertiary mb-3" />
+            <p className="text-sm text-secondary mb-1">
+              {search ? "No students match your search" : "No students found"}
+            </p>
+            <p className="text-xs text-tertiary">
+              {search ? "Try a different search term" : "Students will appear here once registered"}
+            </p>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Email</TableHead>
+                <TableHead>Room</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-16">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((student) => (
+                <TableRow key={student.id}>
+                  <TableCell className="font-medium text-primary">{student.user.name}</TableCell>
+                  <TableCell>{student.user.email}</TableCell>
+                  <TableCell>{student.room?.roomNumber ?? "Not assigned"}</TableCell>
+                  <TableCell>
+                    <Badge variant={student.room ? "success" : "neutral"}>
+                      {student.room ? "Active" : "Inactive"}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                      <MoreHorizontal className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </Card>
     </>
   );

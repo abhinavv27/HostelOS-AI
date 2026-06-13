@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Header } from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -12,7 +14,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { FileText, Download, TrendingUp, Users, DollarSign, AlertTriangle } from "lucide-react";
+import { FileText, Download, TrendingUp, Users, AlertTriangle } from "lucide-react";
+
+interface OccupancyData {
+  overall: { totalCapacity: number; totalOccupied: number; occupancyRate: number };
+}
+
+interface ComplaintsAnalytics {
+  total: number;
+  byStatus: Record<string, number>;
+}
 
 const REPORTS = [
   { name: "Monthly Occupancy Report", period: "May 2026", generated: "01 Jun 2026", status: "COMPLETED" as const },
@@ -21,19 +32,55 @@ const REPORTS = [
   { name: "Leave Trends", period: "Jun 2026", generated: "13 Jun 2026", status: "GENERATING" as const },
 ];
 
-const statusVariant = {
-  COMPLETED: "success" as const,
-  GENERATING: "warning" as const,
+const statusVariant: Record<string, "success" | "warning"> = {
+  COMPLETED: "success",
+  GENERATING: "warning",
 };
 
-const LAST_REPORT_INSIGHTS = [
-  { label: "Avg Occupancy", value: "88.5%", icon: TrendingUp },
-  { label: "Active Students", value: "1,247", icon: Users },
-  { label: "Revenue Collected", value: "$48,250", icon: DollarSign },
-  { label: "Open Complaints", value: "18", icon: AlertTriangle },
-];
-
 export default function AdminReports() {
+  const [loading, setLoading] = useState(true);
+  const [occupancy, setOccupancy] = useState<OccupancyData | null>(null);
+  const [studentCount, setStudentCount] = useState(0);
+  const [complaints, setComplaints] = useState<ComplaintsAnalytics | null>(null);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const [occupancyRes, studentsRes, complaintsRes] = await Promise.all([
+          fetch("/api/analytics/occupancy"),
+          fetch("/api/students"),
+          fetch("/api/analytics/complaints"),
+        ]);
+        const occupancyData = await occupancyRes.json();
+        const studentsData = await studentsRes.json();
+        const complaintsData = await complaintsRes.json();
+        setOccupancy(occupancyData);
+        setStudentCount(Array.isArray(studentsData) ? studentsData.length : 0);
+        setComplaints(complaintsData);
+      } catch (err) {
+        console.error("Failed to fetch report data", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
+  const avgOccupancy = occupancy?.overall?.occupancyRate
+    ? `${Math.round(occupancy.overall.occupancyRate)}%`
+    : "--";
+  const activeStudents = studentCount ? String(studentCount) : "--";
+  const openComplaints = complaints
+    ? String((complaints.byStatus?.PENDING ?? 0) + (complaints.byStatus?.IN_PROGRESS ?? 0))
+    : "--";
+
+  const LAST_REPORT_INSIGHTS = [
+    { label: "Avg Occupancy", value: avgOccupancy, icon: TrendingUp },
+    { label: "Active Students", value: activeStudents, icon: Users },
+    { label: "Revenue Collected", value: "--", icon: FileText },
+    { label: "Open Complaints", value: openComplaints, icon: AlertTriangle },
+  ];
+
   return (
     <>
       <Header
@@ -61,7 +108,11 @@ export default function AdminReports() {
                     <Icon className="h-4 w-4 text-admin" />
                   </div>
                   <div>
-                    <p className="text-lg font-semibold text-primary">{item.value}</p>
+                    {loading ? (
+                      <Skeleton className="h-6 w-16 mb-1" />
+                    ) : (
+                      <p className="text-lg font-semibold text-primary">{item.value}</p>
+                    )}
                     <p className="text-xs text-tertiary">{item.label}</p>
                   </div>
                 </div>

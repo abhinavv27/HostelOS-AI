@@ -1,10 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -13,6 +15,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Calendar, AlertCircle } from "lucide-react";
+
+interface LeaveRequest {
+  id: string;
+  startDate: string;
+  endDate: string;
+  reason: string;
+  status: string;
+  createdAt: string;
+  user: { name: string };
+  approvedBy: { name: string } | null;
+  gatePasses: { qrToken: string; status: string }[];
+}
 
 const LEAVE_STATUS_VARIANT: Record<string, "success" | "warning" | "danger" | "neutral"> = {
   PENDING: "warning",
@@ -21,16 +36,25 @@ const LEAVE_STATUS_VARIANT: Record<string, "success" | "warning" | "danger" | "n
   CANCELLED: "neutral",
 };
 
-const LEAVE_REQUESTS = [
-  { type: "Vacation", from: "20 Jun 2026", to: "22 Jun 2026", status: "APPROVED", reason: "Going home for the weekend" },
-  { type: "Medical", from: "15 Jun 2026", to: "16 Jun 2026", status: "PENDING", reason: "Doctor's appointment" },
-  { type: "Emergency", from: "01 Jun 2026", to: "03 Jun 2026", status: "REJECTED", reason: "Family function" },
-  { type: "Vacation", from: "10 May 2026", to: "12 May 2026", status: "APPROVED", reason: "Short trip with friends" },
-  { type: "Medical", from: "25 Apr 2026", to: "25 Apr 2026", status: "CANCELLED", reason: "Health checkup" },
-];
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-IN", {
+    day: "numeric", month: "short", year: "numeric",
+  });
+}
 
 export default function LeavePage() {
   const router = useRouter();
+  const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/leave-requests")
+      .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+      .then(setLeaves)
+      .catch(() => setError(true))
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <>
@@ -47,32 +71,65 @@ export default function LeavePage() {
           <CardTitle>All Requests</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Type</TableHead>
-                <TableHead>From</TableHead>
-                <TableHead>To</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Reason</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {LEAVE_REQUESTS.map((leave, i) => (
-                <TableRow key={i}>
-                  <TableCell className="font-medium text-primary">{leave.type}</TableCell>
-                  <TableCell>{leave.from}</TableCell>
-                  <TableCell>{leave.to}</TableCell>
-                  <TableCell>
-                    <Badge variant={LEAVE_STATUS_VARIANT[leave.status]}>{leave.status}</Badge>
-                  </TableCell>
-                  <TableCell className="max-w-[200px] truncate text-tertiary">
-                    {leave.reason}
-                  </TableCell>
+          {loading ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>From</TableHead>
+                  <TableHead>To</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Reason</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {[1, 2, 3].map((i) => (
+                  <TableRow key={i}>
+                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-5 w-20 rounded-full" /></TableCell>
+                    <TableCell><Skeleton className="h-4 w-48" /></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : error ? (
+            <div className="flex flex-col items-center justify-center py-16">
+              <AlertCircle className="h-12 w-12 text-danger mb-4" />
+              <p className="text-lg font-medium text-primary mb-1">Failed to load leave requests</p>
+              <p className="text-sm text-tertiary">Please try again later.</p>
+            </div>
+          ) : leaves.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16">
+              <Calendar className="h-12 w-12 text-tertiary mb-4" />
+              <p className="text-lg font-medium text-primary mb-1">No leave requests yet</p>
+              <p className="text-sm text-tertiary">Apply for your first leave to see it here.</p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>From</TableHead>
+                  <TableHead>To</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Reason</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {leaves.map((leave) => (
+                  <TableRow key={leave.id}>
+                    <TableCell>{formatDate(leave.startDate)}</TableCell>
+                    <TableCell>{formatDate(leave.endDate)}</TableCell>
+                    <TableCell>
+                      <Badge variant={LEAVE_STATUS_VARIANT[leave.status]}>{leave.status}</Badge>
+                    </TableCell>
+                    <TableCell className="max-w-[200px] truncate text-tertiary">
+                      {leave.reason}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
     </>

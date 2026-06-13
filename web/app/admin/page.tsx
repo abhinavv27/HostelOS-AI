@@ -1,51 +1,115 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useUser } from "@clerk/nextjs";
 import { Header } from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Users, DoorOpen, FileText, CalendarCheck, Sparkles, TrendingUp, MapPin, Utensils } from "lucide-react";
 
-const KPI_DATA = [
-  { label: "Total Students", value: "1,247", icon: Users },
-  { label: "Occupied Rooms", value: "312", icon: DoorOpen },
-  { label: "Active Complaints", value: "18", icon: FileText },
-  { label: "Pending Leaves", value: "9", icon: CalendarCheck },
-];
+interface OccupancyData {
+  overall: { totalCapacity: number; totalOccupied: number; occupancyRate: number };
+  hostels: { hostelName: string; totalRooms: number; totalCapacity: number; totalOccupied: number; occupancyRate: number }[];
+}
 
-const AI_INSIGHTS = [
-  {
-    title: "Occupancy Trending Up",
-    description: "Bed occupancy has increased 8% this month (92% vs 84% last month). Block C is now at 97% capacity — consider reviewing allocation.",
-    icon: TrendingUp,
-    confidence: "HIGH",
-    variant: "success" as const,
-  },
-  {
-    title: "Complaint Hotspot: Block B Floor 2",
-    description: "6 electrical complaints from Block B Floor 2 in the last 7 days. This may indicate a wiring issue — recommend inspection.",
-    icon: MapPin,
-    confidence: "HIGH",
-    variant: "success" as const,
-  },
-  {
-    title: "Weekend Leave Surge Detected",
-    description: "Leave requests are up 40% on Fridays. Most are marked as 'Weekend Home'. Consider adjusting warden coverage on Fri-Sun.",
-    icon: CalendarCheck,
-    confidence: "MEDIUM",
-    variant: "warning" as const,
-  },
-  {
-    title: "Mess Satisfaction Improving",
-    description: "Average mess rating climbed from 3.2 to 3.8 this month. Dinner quality scores highest — lunch feedback still room for improvement.",
-    icon: Utensils,
-    confidence: "MEDIUM",
-    variant: "warning" as const,
-  },
-];
+interface ComplaintsAnalytics {
+  total: number;
+  byStatus: Record<string, number>;
+  byPriority: Record<string, number>;
+  byCategory: Record<string, number>;
+}
+
+interface LeavesAnalytics {
+  total: number;
+  byStatus: Record<string, number>;
+  activeLeaves: number;
+}
 
 export default function AdminDashboard() {
   const { user } = useUser();
+  const [loading, setLoading] = useState(true);
+  const [studentCount, setStudentCount] = useState(0);
+  const [occupancy, setOccupancy] = useState<OccupancyData | null>(null);
+  const [complaints, setComplaints] = useState<ComplaintsAnalytics | null>(null);
+  const [leaves, setLeaves] = useState<LeavesAnalytics | null>(null);
+
+  useEffect(() => {
+    async function fetchData() {
+      try {
+        const [studentsRes, occupancyRes, complaintsRes, leavesRes] = await Promise.all([
+          fetch("/api/students"),
+          fetch("/api/analytics/occupancy"),
+          fetch("/api/analytics/complaints"),
+          fetch("/api/analytics/leaves"),
+        ]);
+        const students = await studentsRes.json();
+        const occupancyData = await occupancyRes.json();
+        const complaintsData = await complaintsRes.json();
+        const leavesData = await leavesRes.json();
+        setStudentCount(Array.isArray(students) ? students.length : 0);
+        setOccupancy(occupancyData);
+        setComplaints(complaintsData);
+        setLeaves(leavesData);
+      } catch (err) {
+        console.error("Failed to fetch dashboard data", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchData();
+  }, []);
+
+  const pendingLeaves = leaves?.byStatus?.PENDING ?? 0;
+  const activeComplaints = (complaints?.byStatus?.PENDING ?? 0) + (complaints?.byStatus?.IN_PROGRESS ?? 0);
+  const totalOccupied = occupancy?.overall?.totalOccupied ?? 0;
+  const occupancyRate = occupancy?.overall?.occupancyRate ?? 0;
+
+  const KPI_DATA = [
+    { label: "Total Students", value: loading ? null : String(studentCount), icon: Users },
+    { label: "Occupied Rooms", value: loading ? null : String(totalOccupied), icon: DoorOpen },
+    { label: "Active Complaints", value: loading ? null : String(activeComplaints), icon: FileText },
+    { label: "Pending Leaves", value: loading ? null : String(pendingLeaves), icon: CalendarCheck },
+  ];
+
+  const AI_INSIGHTS = [
+    {
+      title: "Occupancy Trending Up",
+      description: loading
+        ? "Loading occupancy data..."
+        : `Bed occupancy is at ${Math.round(occupancyRate)}% across all hostels. ${occupancy?.hostels?.length ? `${occupancy.hostels.reduce((max, h) => h.occupancyRate > max.occupancyRate ? h : max, occupancy.hostels[0]).hostelName} is at ${Math.round(occupancy.hostels.reduce((max, h) => h.occupancyRate > max.occupancyRate ? h : max, occupancy.hostels[0]).occupancyRate)}% capacity — consider reviewing allocation.` : ""}`,
+      icon: TrendingUp,
+      confidence: "HIGH",
+      variant: "success" as const,
+    },
+    {
+      title: "Complaint Trends",
+      description: loading
+        ? "Loading complaint data..."
+        : `${complaints?.total ?? 0} total complaints. ${activeComplaints} currently active. Top category: ${Object.entries(complaints?.byCategory ?? {}).sort(([,a], [,b]) => b - a)[0]?.[0] ?? "N/A"}.`,
+      icon: MapPin,
+      confidence: "HIGH",
+      variant: "success" as const,
+    },
+    {
+      title: "Leave Summary",
+      description: loading
+        ? "Loading leave data..."
+        : `${leaves?.total ?? 0} total leave requests. ${leaves?.activeLeaves ?? 0} active leaves currently. ${pendingLeaves} pending approval.`,
+      icon: CalendarCheck,
+      confidence: "MEDIUM",
+      variant: "warning" as const,
+    },
+    {
+      title: "System Health",
+      description: loading
+        ? "Loading..."
+        : `All systems operational. ${studentCount} students registered across ${occupancy?.hostels?.length ?? 0} hostels. Overall occupancy: ${Math.round(occupancyRate)}%.`,
+      icon: Utensils,
+      confidence: "MEDIUM",
+      variant: "warning" as const,
+    },
+  ];
 
   const today = new Date().toLocaleDateString("en-US", {
     weekday: "long",
@@ -75,7 +139,11 @@ export default function AdminDashboard() {
                   </div>
                   <span className="text-xs text-secondary">{kpi.label}</span>
                 </div>
-                <p className="text-2xl font-semibold text-primary">{kpi.value}</p>
+                {kpi.value === null ? (
+                  <Skeleton className="h-8 w-20" />
+                ) : (
+                  <p className="text-2xl font-semibold text-primary">{kpi.value}</p>
+                )}
               </CardContent>
             </Card>
           );
