@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Header } from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -15,26 +16,35 @@ import {
 } from "@/components/ui/table";
 import { Search } from "lucide-react";
 
+interface GateLog {
+  id: string;
+  student: string;
+  room: string;
+  type: string;
+  action: string;
+  decision: string;
+  datetime: string;
+  verifiedBy: string;
+}
+
 const STATUS_VARIANT: Record<string, "success" | "warning" | "danger" | "neutral"> = {
   ALLOWED: "success",
   DENIED: "danger",
 };
 
-const GATE_LOGS = [
-  { student: "Rahul Sharma", room: "A-101", type: "Exit", datetime: "13 Jun 2026, 2:30 PM", verifiedBy: "Security A", status: "ALLOWED" },
-  { student: "Priya Patel", room: "B-204", type: "Entry", datetime: "13 Jun 2026, 2:15 PM", verifiedBy: "Security B", status: "ALLOWED" },
-  { student: "Arjun Singh", room: "A-305", type: "Exit", datetime: "13 Jun 2026, 1:45 PM", verifiedBy: "Security A", status: "DENIED" },
-  { student: "Sneha Gupta", room: "C-112", type: "Entry", datetime: "13 Jun 2026, 1:20 PM", verifiedBy: "Security B", status: "ALLOWED" },
-  { student: "Vikram Reddy", room: "B-408", type: "Exit", datetime: "13 Jun 2026, 12:55 PM", verifiedBy: "Security A", status: "ALLOWED" },
-  { student: "Ananya Iyer", room: "A-209", type: "Entry", datetime: "13 Jun 2026, 12:30 PM", verifiedBy: "Security B", status: "ALLOWED" },
-  { student: "Rohit Verma", room: "C-301", type: "Exit", datetime: "13 Jun 2026, 11:45 AM", verifiedBy: "Security A", status: "DENIED" },
-  { student: "Neha Kapoor", room: "B-105", type: "Entry", datetime: "13 Jun 2026, 11:00 AM", verifiedBy: "Security B", status: "ALLOWED" },
-];
-
 export default function SecurityLogsPage() {
   const [search, setSearch] = useState("");
+  const [logs, setLogs] = useState<GateLog[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const filtered = GATE_LOGS.filter(
+  useEffect(() => {
+    fetch("/api/gate-logs")
+      .then((r) => r.json())
+      .then(setLogs)
+      .finally(() => setLoading(false));
+  }, []);
+
+  const filtered = logs.filter(
     (log) =>
       log.student.toLowerCase().includes(search.toLowerCase()) ||
       log.room.toLowerCase().includes(search.toLowerCase())
@@ -42,10 +52,7 @@ export default function SecurityLogsPage() {
 
   return (
     <>
-      <Header
-        title="Gate Logs"
-        breadcrumb={["Security", "Gate Logs"]}
-      />
+      <Header title="Gate Logs" breadcrumb={["Security", "Gate Logs"]} />
 
       <Card>
         <CardHeader>
@@ -75,23 +82,38 @@ export default function SecurityLogsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((log, i) => (
-                <TableRow key={i}>
-                  <TableCell className="font-medium text-primary">{log.student}</TableCell>
-                  <TableCell className="font-mono text-xs text-tertiary">{log.room}</TableCell>
-                  <TableCell>
-                    <span className={log.type === "Entry" ? "text-success" : "text-warning"}>
-                      {log.type}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-tertiary">{log.datetime}</TableCell>
-                  <TableCell className="text-tertiary">{log.verifiedBy}</TableCell>
-                  <TableCell>
-                    <Badge variant={STATUS_VARIANT[log.status]}>{log.status}</Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {filtered.length === 0 && (
+              {loading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={i}>
+                    {Array.from({ length: 6 }).map((_, j) => (
+                      <TableCell key={j}>
+                        <Skeleton className="h-4 w-24" />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : filtered.length > 0 ? (
+                filtered.map((log) => (
+                  <TableRow key={log.id}>
+                    <TableCell className="font-medium text-primary">{log.student}</TableCell>
+                    <TableCell className="font-mono text-xs text-tertiary">{log.room}</TableCell>
+                    <TableCell>
+                      <span className={log.type === "Entry" ? "text-success" : "text-warning"}>
+                        {log.type}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-tertiary">
+                      {new Date(log.datetime).toLocaleString("en-IN")}
+                    </TableCell>
+                    <TableCell className="text-tertiary">{log.verifiedBy}</TableCell>
+                    <TableCell>
+                      <Badge variant={STATUS_VARIANT[log.decision] || "neutral"}>
+                        {log.decision}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
                 <TableRow>
                   <TableCell colSpan={6} className="text-center py-8 text-tertiary">
                     No logs found
