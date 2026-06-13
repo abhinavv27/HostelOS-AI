@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { CalendarCheck, FileText, Users, ArrowRight, RefreshCw, AlertCircle } from "lucide-react";
+import { Button38 } from "@/components/ui";
 
 type AnalyticsLeaves = { total: number; byStatus: Record<string, number>; activeLeaves: number };
 type AnalyticsComplaints = { total: number; byStatus: Record<string, number>; byPriority: Record<string, number>; byCategory: Record<string, number> };
@@ -63,6 +64,7 @@ export default function WardenDashboard() {
       <Header
         title={`Welcome, ${user?.firstName || "Warden"}`}
         breadcrumb={["Warden", "Dashboard"]}
+        actions={<Button38 />}
       />
 
       {error ? (
@@ -81,18 +83,31 @@ export default function WardenDashboard() {
           {KPI_ITEMS.map((kpi) => {
             const Icon = kpi.icon;
             return (
-              <Card key={kpi.label}>
-                <CardContent className="p-4">
+              <Card
+                key={kpi.label}
+                className="group relative overflow-hidden transition-all duration-300 hover:border-accent/20 hover:shadow-lg hover:shadow-accent/5"
+              >
+                {/* Micro-glow effect */}
+                <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-accent/5 opacity-0 transition-opacity duration-500 group-hover:opacity-100 blur-xl" />
+
+                <CardContent className="p-4 relative z-10">
                   <div className="flex items-center gap-2 mb-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-warden/10">
-                      <Icon className="h-4 w-4 text-warden" />
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-elevated text-tertiary group-hover:text-primary transition-colors duration-300">
+                      <Icon className="h-4 w-4" />
                     </div>
-                    <span className="text-xs text-secondary">{kpi.label}</span>
+                    <span className="text-xs font-semibold text-secondary">{kpi.label}</span>
                   </div>
                   {loading ? (
                     <Skeleton className="h-7 w-16" />
                   ) : (
-                    <p className="text-2xl font-semibold text-primary">{kpi.value}</p>
+                    <div className="space-y-1">
+                      <p className="text-2xl font-semibold text-primary">{kpi.value}</p>
+                      <p className="text-[10px] text-tertiary">
+                        {kpi.label === "Pending Leaves" && "Leaves awaiting your approval"}
+                        {kpi.label === "Active Complaints" && "Active reports requiring action"}
+                        {kpi.label === "Pending Visitors" && "Awaiting gate security checks"}
+                      </p>
+                    </div>
                   )}
                 </CardContent>
               </Card>
@@ -113,15 +128,15 @@ export default function WardenDashboard() {
                 <a
                   key={action.href}
                   href={action.href}
-                  className="flex items-center justify-between rounded-lg border border-border bg-surface p-4 hover:border-border-hover transition-colors group"
+                  className="flex items-center justify-between rounded-lg border border-border bg-surface p-4 hover:border-accent/20 hover:bg-elevated/40 transition-all duration-300 group"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-warden/10">
-                      <Icon className="h-4 w-4 text-warden" />
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-elevated text-tertiary group-hover:text-primary transition-colors duration-300">
+                      <Icon className="h-4 w-4" />
                     </div>
                     <span className="text-sm font-medium text-primary">{action.label}</span>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-tertiary group-hover:text-warden transition-colors" />
+                  <ArrowRight className="h-4 w-4 text-tertiary group-hover:text-accent transition-colors" />
                 </a>
               );
             })}

@@ -2,8 +2,7 @@
 
 import { useAuth, useUser } from "@clerk/nextjs";
 import { usePathname } from "next/navigation";
-import { DashboardShell } from "@/components/layout/dashboard-shell";
-import { Sidebar } from "@/components/layout/sidebar";
+import { DashboardShell, Sidebar, AnnouncementBanner } from "@/components/layout";
 
 export default function WardenLayout({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
@@ -21,6 +20,7 @@ export default function WardenLayout({ children }: { children: React.ReactNode }
         />
       }
     >
+      <AnnouncementBanner role="WARDEN" />
       {children}
     </DashboardShell>
   );

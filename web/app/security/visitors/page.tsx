@@ -128,7 +128,7 @@ export default function SecurityVisitorsPage() {
                     </TableCell>
                     <TableCell>
                       {v.status === "PENDING" || v.status === "APPROVED" ? (
-                        <Button size="sm" variant="primary" className="bg-success/10 text-success hover:bg-success/20">
+                        <Button size="sm" variant="default" className="bg-success/10 text-success hover:bg-success/20">
                           Check-in
                         </Button>
                       ) : v.status === "CHECKED_IN" ? (

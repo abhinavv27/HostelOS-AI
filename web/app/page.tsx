@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useAuth } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Shield, GraduationCap, Building2, Scan, UserPlus, ArrowRight } from "lucide-react";
@@ -15,14 +15,22 @@ const roles = [
 ];
 
 export default function LandingPage() {
-  const { userId } = useAuth();
+  const { user } = useUser();
   const router = useRouter();
 
   useEffect(() => {
-    if (userId) {
-      router.push("/student");
+    if (user) {
+      const role = (user.publicMetadata as { role?: string })?.role || "STUDENT";
+      const redirectMap: Record<string, string> = {
+        STUDENT: "/student",
+        WARDEN: "/warden",
+        ADMIN: "/admin",
+        SECURITY: "/security",
+        GUEST: "/guest",
+      };
+      router.push(redirectMap[role] || "/student");
     }
-  }, [userId, router]);
+  }, [user, router]);
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-base px-4">

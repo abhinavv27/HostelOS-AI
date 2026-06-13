@@ -73,78 +73,76 @@ export default function AdminComplaints() {
         breadcrumb={["Admin", "Complaints"]}
       />
 
-      <Card>
-        {loading ? (
-          <div className="p-4 space-y-3">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-4">
-                <Skeleton className="h-5 w-32" />
-                <Skeleton className="h-5 w-24" />
-                <Skeleton className="h-5 w-20" />
-                <Skeleton className="h-5 w-20" />
-                <Skeleton className="h-5 w-24" />
-              </div>
-            ))}
-          </div>
-        ) : error ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <AlertCircle className="h-8 w-8 text-danger mb-3" />
-            <p className="text-sm text-secondary mb-1">Failed to load complaints</p>
-            <p className="text-xs text-tertiary mb-4">{error}</p>
-            <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
-              Retry
-            </Button>
-          </div>
-        ) : complaints.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <Inbox className="h-8 w-8 text-tertiary mb-3" />
-            <p className="text-sm text-secondary mb-1">No complaints found</p>
-            <p className="text-xs text-tertiary">All complaints are resolved. Great job!</p>
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Student</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>AI Priority</TableHead>
-                <TableHead>Date</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {complaints.map((c) => (
-                <TableRow key={c.id}>
-                  <TableCell className="font-medium text-primary">{c.user.name}</TableCell>
-                  <TableCell>
-                    <span className="text-secondary">{c.category}</span>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={statusVariant[c.status] ?? "neutral"}>
-                      {c.status.replace("_", " ")}
+      {loading ? (
+        <Card className="p-4 space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-4">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-5 w-20" />
+              <Skeleton className="h-5 w-20" />
+              <Skeleton className="h-5 w-24" />
+            </div>
+          ))}
+        </Card>
+      ) : error ? (
+        <Card className="flex flex-col items-center justify-center py-12 text-center">
+          <AlertCircle className="h-8 w-8 text-danger mb-3" />
+          <p className="text-sm text-secondary mb-1">Failed to load complaints</p>
+          <p className="text-xs text-tertiary mb-4">{error}</p>
+          <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
+            Retry
+          </Button>
+        </Card>
+      ) : complaints.length === 0 ? (
+        <Card className="flex flex-col items-center justify-center py-12 text-center">
+          <Inbox className="h-8 w-8 text-tertiary mb-3" />
+          <p className="text-sm text-secondary mb-1">No complaints found</p>
+          <p className="text-xs text-tertiary">All complaints are resolved. Great job!</p>
+        </Card>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Student</TableHead>
+              <TableHead>Category</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>AI Priority</TableHead>
+              <TableHead>Date</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {complaints.map((c) => (
+              <TableRow key={c.id}>
+                <TableCell className="font-medium text-primary">{c.user.name}</TableCell>
+                <TableCell>
+                  <span className="text-secondary">{c.category}</span>
+                </TableCell>
+                <TableCell>
+                  <Badge variant={statusVariant[c.status] ?? "neutral"}>
+                    {c.status.replace("_", " ")}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles className="h-3 w-3 text-accent/60" />
+                    <Badge variant={c.aiInsight ? (priorityVariant[c.aiInsight.severity] ?? "neutral") : "neutral"}>
+                      {c.aiInsight?.severity ?? "N/A"}
                     </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5">
-                      <Sparkles className="h-3 w-3 text-admin/60" />
-                      <Badge variant={c.aiInsight ? (priorityVariant[c.aiInsight.severity] ?? "neutral") : "neutral"}>
-                        {c.aiInsight?.severity ?? "N/A"}
-                      </Badge>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-tertiary">
-                    {new Date(c.createdAt).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </Card>
+                  </div>
+                </TableCell>
+                <TableCell className="text-tertiary">
+                  {new Date(c.createdAt).toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
     </>
   );
 }

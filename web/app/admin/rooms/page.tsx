@@ -105,8 +105,8 @@ export default function AdminRooms() {
                   <CardContent className="p-4">
                     <div className="flex items-start justify-between mb-3">
                       <div className="flex items-center gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-admin/10">
-                          <DoorOpen className="h-4 w-4 text-admin" />
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-elevated border border-border text-tertiary">
+                          <DoorOpen className="h-4 w-4" />
                         </div>
                         <div>
                           <p className="text-sm font-medium text-primary">{room.roomNumber}</p>

@@ -7,6 +7,7 @@ import { Header } from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, Calendar, Receipt, Utensils, Plus, AlertCircle } from "lucide-react";
+import { Button38 } from "@/components/ui";
 
 interface ComplaintsAnalytics {
   total: number;
@@ -80,7 +81,7 @@ export default function StudentDashboard() {
   const KPI_DATA = [
     { label: "Active Complaints", value: loading ? "" : String(activeComplaints), icon: FileText },
     { label: "Upcoming Leave", value: loading ? "" : upcomingLeaveLabel, icon: Calendar },
-    { label: "Pending Bills", value: loading ? "" : "$" + pendingBills.toFixed(2), icon: Receipt },
+    { label: "Pending Bills", value: loading ? "" : "\u20B9" + pendingBills.toFixed(2), icon: Receipt },
     { label: "Next Mess", value: loading ? "" : "Dinner 7:00 PM", icon: Utensils },
   ];
 
@@ -89,6 +90,7 @@ export default function StudentDashboard() {
       <Header
         title={`Welcome back, ${user?.firstName || "Student"}`}
         breadcrumb={["Student", "Dashboard"]}
+        actions={<Button38 />}
       />
 
       {error ? (
@@ -104,18 +106,32 @@ export default function StudentDashboard() {
           {KPI_DATA.map((kpi) => {
             const Icon = kpi.icon;
             return (
-              <Card key={kpi.label}>
-                <CardContent className="p-4">
+              <Card
+                key={kpi.label}
+                className="group relative overflow-hidden transition-all duration-300 hover:border-accent/20 hover:shadow-lg hover:shadow-accent/5"
+              >
+                {/* Micro-glow effect */}
+                <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-accent/5 opacity-0 transition-opacity duration-500 group-hover:opacity-100 blur-xl" />
+
+                <CardContent className="p-4 relative z-10">
                   <div className="flex items-center gap-2 mb-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student/10">
-                      <Icon className="h-4 w-4 text-student" />
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-elevated text-tertiary group-hover:text-primary transition-colors duration-300">
+                      <Icon className="h-4 w-4" />
                     </div>
-                    <span className="text-xs text-secondary">{kpi.label}</span>
+                    <span className="text-xs font-semibold text-secondary">{kpi.label}</span>
                   </div>
                   {loading ? (
                     <Skeleton className="h-7 w-24" />
                   ) : (
-                    <p className="text-2xl font-semibold text-primary">{kpi.value}</p>
+                    <div className="space-y-1">
+                      <p className="text-2xl font-semibold text-primary">{kpi.value}</p>
+                      <p className="text-[10px] text-tertiary">
+                        {kpi.label === "Active Complaints" && "Active/pending complaints"}
+                        {kpi.label === "Upcoming Leave" && "Scheduled approved leaves"}
+                        {kpi.label === "Pending Bills" && "Awaiting online payment"}
+                        {kpi.label === "Next Mess" && "Next dining shift time"}
+                      </p>
+                    </div>
                   )}
                 </CardContent>
               </Card>
@@ -136,10 +152,10 @@ export default function StudentDashboard() {
                 <Link
                   key={action.href}
                   href={action.href}
-                  className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 hover:border-border-hover transition-colors"
+                  className="flex items-center gap-3 rounded-lg border border-border bg-surface p-4 hover:border-accent/20 hover:bg-elevated/40 transition-all duration-300 group"
                 >
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-student/10">
-                    <Icon className="h-4 w-4 text-student" />
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-elevated text-tertiary group-hover:text-primary transition-colors duration-300">
+                    <Icon className="h-4 w-4" />
                   </div>
                   <span className="text-sm font-medium text-primary">{action.label}</span>
                 </Link>

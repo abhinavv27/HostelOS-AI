@@ -114,14 +114,14 @@ export default function BillsPage() {
                 {bills.map((bill) => (
                   <TableRow key={bill.id}>
                     <TableCell className="font-medium text-primary">{bill.type}</TableCell>
-                    <TableCell className="font-mono">${bill.amount.toFixed(2)}</TableCell>
+                    <TableCell className="font-mono">{'\u20B9'}{bill.amount.toFixed(2)}</TableCell>
                     <TableCell>{formatDate(bill.dueDate)}</TableCell>
                     <TableCell>
                       <Badge variant={BILL_STATUS_VARIANT[bill.status]}>{bill.status}</Badge>
                     </TableCell>
                     <TableCell>
                       {bill.status !== "PAID" ? (
-                        <Button size="sm" variant="primary">
+                        <Button size="sm" variant="default">
                           Pay Now
                           <ExternalLink className="h-3 w-3" />
                         </Button>

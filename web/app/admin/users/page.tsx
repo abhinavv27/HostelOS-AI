@@ -70,8 +70,8 @@ export default function AdminUsers() {
         }
       />
 
-      <Card>
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
+      <div className="space-y-4">
+        <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-surface">
           <div className="relative flex-1 max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-tertiary" />
             <Input
@@ -85,7 +85,7 @@ export default function AdminUsers() {
         </div>
 
         {loading ? (
-          <div className="p-4 space-y-3">
+          <Card className="p-4 space-y-3">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="flex items-center gap-4">
                 <Skeleton className="h-5 w-32" />
@@ -94,18 +94,18 @@ export default function AdminUsers() {
                 <Skeleton className="h-5 w-16" />
               </div>
             ))}
-          </div>
+          </Card>
         ) : error ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
+          <Card className="flex flex-col items-center justify-center py-12 text-center">
             <AlertCircle className="h-8 w-8 text-danger mb-3" />
             <p className="text-sm text-secondary mb-1">Failed to load students</p>
             <p className="text-xs text-tertiary mb-4">{error}</p>
             <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
               Retry
             </Button>
-          </div>
+          </Card>
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
+          <Card className="flex flex-col items-center justify-center py-12 text-center">
             <Users className="h-8 w-8 text-tertiary mb-3" />
             <p className="text-sm text-secondary mb-1">
               {search ? "No students match your search" : "No students found"}
@@ -113,7 +113,7 @@ export default function AdminUsers() {
             <p className="text-xs text-tertiary">
               {search ? "Try a different search term" : "Students will appear here once registered"}
             </p>
-          </div>
+          </Card>
         ) : (
           <Table>
             <TableHeader>
@@ -146,7 +146,7 @@ export default function AdminUsers() {
             </TableBody>
           </Table>
         )}
-      </Card>
+      </div>
     </>
   );
 }

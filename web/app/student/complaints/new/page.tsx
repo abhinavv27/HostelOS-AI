@@ -4,8 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Input, Button, FileUploadZone } from "@/components/ui";
 import { COMPLAINT_CATEGORIES } from "@/lib/constants";
 import { AlertCircle, Loader2 } from "lucide-react";
 
@@ -106,6 +105,12 @@ export default function NewComplaintPage() {
                 required
               />
             </div>
+
+            <FileUploadZone
+              label="Attach photos (e.g. proof of damage, broken socket)"
+              accept="image/*"
+              maxSizeMB={5}
+            />
 
             {error && (
               <div className="flex items-center gap-2 rounded-lg bg-danger/10 p-3 text-sm text-danger">

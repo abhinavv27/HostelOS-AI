@@ -58,8 +58,8 @@ export default function ProfilePage() {
         <Card>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-student/10">
-                <span className="text-xl font-semibold text-student">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-elevated border border-border">
+                <span className="text-xl font-semibold text-accent">
                   {user?.firstName?.charAt(0) || "S"}
                   {user?.lastName?.charAt(0) || ""}
                 </span>

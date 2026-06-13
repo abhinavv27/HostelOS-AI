@@ -73,8 +73,8 @@ export default function SecurityScannerPage() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border bg-surface p-12">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-security/10 mb-4">
-                <Camera className="h-10 w-10 text-security" />
+              <div className="flex h-20 w-20 items-center justify-center rounded-full bg-elevated border border-border text-tertiary mb-4">
+                <Camera className="h-10 w-10" />
               </div>
               <p className="text-lg font-medium text-primary mb-1">QR Scanner</p>
               <p className="text-sm text-tertiary text-center max-w-xs">

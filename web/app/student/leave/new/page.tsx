@@ -4,20 +4,23 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Header } from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Input, Button, FileUploadZone, DatePicker12 } from "@/components/ui";
 import { AlertCircle, Loader2 } from "lucide-react";
 
 export default function NewLeavePage() {
   const router = useRouter();
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDate] = useState<Date | undefined>(undefined);
+  const [endDate, setEndDate] = useState<Date | undefined>(undefined);
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!startDate || !endDate) {
+      setError("Please select both start and end dates.");
+      return;
+    }
     setError(null);
     setSubmitting(true);
 
@@ -26,8 +29,8 @@ export default function NewLeavePage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          startDate: new Date(startDate).toISOString(),
-          endDate: new Date(endDate).toISOString(),
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
           reason,
         }),
       });
@@ -58,31 +61,13 @@ export default function NewLeavePage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label htmlFor="from" className="text-sm font-medium text-primary">
-                  From Date
-                </label>
-                <Input
-                  id="from"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <label htmlFor="to" className="text-sm font-medium text-primary">
-                  To Date
-                </label>
-                <Input
-                  id="to"
-                  type="date"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  required
-                />
-              </div>
+            <div className="mb-4">
+              <DatePicker12
+                dateFrom={startDate}
+                dateTo={endDate}
+                onDateFromChange={setStartDate}
+                onDateToChange={setEndDate}
+              />
             </div>
 
             <div className="space-y-2">
@@ -99,6 +84,12 @@ export default function NewLeavePage() {
                 required
               />
             </div>
+
+            <FileUploadZone
+              label="Attach documents (e.g. medical certificates, wedding invitations)"
+              accept="image/*,application/pdf"
+              maxSizeMB={5}
+            />
 
             {error && (
               <div className="flex items-center gap-2 rounded-lg bg-danger/10 p-3 text-sm text-danger">

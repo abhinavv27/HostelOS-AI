@@ -66,12 +66,11 @@ export default function LeavePage() {
         }
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>All Requests</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          {loading ? (
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold text-primary">All Requests</h2>
+
+        {loading ? (
+          <Card className="p-0 border-none bg-transparent shadow-none">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -92,46 +91,46 @@ export default function LeavePage() {
                 ))}
               </TableBody>
             </Table>
-          ) : error ? (
-            <div className="flex flex-col items-center justify-center py-16">
-              <AlertCircle className="h-12 w-12 text-danger mb-4" />
-              <p className="text-lg font-medium text-primary mb-1">Failed to load leave requests</p>
-              <p className="text-sm text-tertiary">Please try again later.</p>
-            </div>
-          ) : leaves.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16">
-              <Calendar className="h-12 w-12 text-tertiary mb-4" />
-              <p className="text-lg font-medium text-primary mb-1">No leave requests yet</p>
-              <p className="text-sm text-tertiary">Apply for your first leave to see it here.</p>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>From</TableHead>
-                  <TableHead>To</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Reason</TableHead>
+          </Card>
+        ) : error ? (
+          <Card className="flex flex-col items-center justify-center py-16">
+            <AlertCircle className="h-12 w-12 text-danger mb-4" />
+            <p className="text-lg font-medium text-primary mb-1">Failed to load leave requests</p>
+            <p className="text-sm text-tertiary">Please try again later.</p>
+          </Card>
+        ) : leaves.length === 0 ? (
+          <Card className="flex flex-col items-center justify-center py-16">
+            <Calendar className="h-12 w-12 text-tertiary mb-4" />
+            <p className="text-lg font-medium text-primary mb-1">No leave requests yet</p>
+            <p className="text-sm text-tertiary">Apply for your first leave to see it here.</p>
+          </Card>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>From</TableHead>
+                <TableHead>To</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Reason</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {leaves.map((leave) => (
+                <TableRow key={leave.id}>
+                  <TableCell>{formatDate(leave.startDate)}</TableCell>
+                  <TableCell>{formatDate(leave.endDate)}</TableCell>
+                  <TableCell>
+                    <Badge variant={LEAVE_STATUS_VARIANT[leave.status]}>{leave.status}</Badge>
+                  </TableCell>
+                  <TableCell className="max-w-[200px] truncate text-tertiary">
+                    {leave.reason}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {leaves.map((leave) => (
-                  <TableRow key={leave.id}>
-                    <TableCell>{formatDate(leave.startDate)}</TableCell>
-                    <TableCell>{formatDate(leave.endDate)}</TableCell>
-                    <TableCell>
-                      <Badge variant={LEAVE_STATUS_VARIANT[leave.status]}>{leave.status}</Badge>
-                    </TableCell>
-                    <TableCell className="max-w-[200px] truncate text-tertiary">
-                      {leave.reason}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </div>
     </>
   );
 }

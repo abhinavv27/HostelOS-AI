@@ -146,9 +146,9 @@ export default function AdminAnalytics() {
                     <Line
                       type="monotone"
                       dataKey="occupancy"
-                      stroke="#f59e0b"
+                      stroke="#6366F1"
                       strokeWidth={2}
-                      dot={{ fill: "#f59e0b", r: 4 }}
+                      dot={{ fill: "#6366F1", r: 4 }}
                       activeDot={{ r: 6 }}
                     />
                   </LineChart>
@@ -157,7 +157,7 @@ export default function AdminAnalytics() {
             )}
           </CardContent>
         </Card>
-
+ 
         <Card>
           <CardHeader>
             <CardTitle>Complaints by Category</CardTitle>
@@ -185,7 +185,7 @@ export default function AdminAnalytics() {
                       }}
                       labelStyle={{ color: "#fafafa" }}
                     />
-                    <Bar dataKey="count" fill="#f59e0b" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="count" fill="#6366F1" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

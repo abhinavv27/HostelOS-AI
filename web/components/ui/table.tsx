@@ -8,10 +8,10 @@ import { cn } from "@/lib/cn";
 
 const Table = forwardRef<HTMLTableElement, HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
+    <div className="relative w-full overflow-auto rounded-xl border border-border bg-surface">
       <table
         ref={ref}
-        className={cn("w-full caption-bottom text-sm", className)}
+        className={cn("w-full caption-bottom text-sm border-collapse", className)}
         {...props}
       />
     </div>
@@ -25,7 +25,7 @@ const TableHeader = forwardRef<
 >(({ className, ...props }, ref) => (
   <thead
     ref={ref}
-    className={cn("[&_tr]:border-b border-border", className)}
+    className={cn("[&_tr]:border-b border-border [&_tr]:hover:bg-transparent [&_tr]:bg-elevated/40", className)}
     {...props}
   />
 ));
@@ -50,7 +50,7 @@ const TableRow = forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b border-border transition-colors duration-150 hover:bg-elevated",
+      "border-b border-border transition-colors duration-150 hover:bg-elevated/50",
       className,
     )}
     {...props}
@@ -65,7 +65,7 @@ const TableHead = forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-10 px-4 text-left align-middle text-xs font-medium text-tertiary uppercase tracking-wider",
+      "h-10 px-4 text-left align-middle text-xs font-semibold text-secondary uppercase tracking-wider",
       className,
     )}
     {...props}
@@ -79,7 +79,7 @@ const TableCell = forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn("p-4 align-middle text-secondary", className)}
+    className={cn("p-4 align-middle text-secondary font-medium", className)}
     {...props}
   />
 ));

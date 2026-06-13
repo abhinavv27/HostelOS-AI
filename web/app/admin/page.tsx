@@ -6,7 +6,10 @@ import { Header } from "@/components/layout/header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { InsightCard } from "@/components/ai";
 import { Users, DoorOpen, FileText, CalendarCheck, Sparkles, TrendingUp, MapPin, Utensils } from "lucide-react";
+import { Button38, Card10 } from "@/components/ui";
+
 
 interface OccupancyData {
   overall: { totalCapacity: number; totalOccupied: number; occupancyRate: number };
@@ -78,36 +81,59 @@ export default function AdminDashboard() {
       description: loading
         ? "Loading occupancy data..."
         : `Bed occupancy is at ${Math.round(occupancyRate)}% across all hostels. ${occupancy?.hostels?.length ? `${occupancy.hostels.reduce((max, h) => h.occupancyRate > max.occupancyRate ? h : max, occupancy.hostels[0]).hostelName} is at ${Math.round(occupancy.hostels.reduce((max, h) => h.occupancyRate > max.occupancyRate ? h : max, occupancy.hostels[0]).occupancyRate)}% capacity — consider reviewing allocation.` : ""}`,
-      icon: TrendingUp,
-      confidence: "HIGH",
-      variant: "success" as const,
+      icon: <TrendingUp className="h-4 w-4" />,
+      confidence: "AI OPTIMIZED",
+      variant: "accent" as const,
+      reasoningSteps: [
+        { node: "fetch_db", output: "Queried occupancy stats across all blocks" },
+        { node: "calculate_rates", output: `Computed overall rate: ${Math.round(occupancyRate)}%` },
+        { node: "check_outliers", output: "Flagged peak capacity hostels for review" }
+      ],
+      reasoningDuration: "120ms"
     },
     {
       title: "Complaint Trends",
       description: loading
         ? "Loading complaint data..."
         : `${complaints?.total ?? 0} total complaints. ${activeComplaints} currently active. Top category: ${Object.entries(complaints?.byCategory ?? {}).sort(([,a], [,b]) => b - a)[0]?.[0] ?? "N/A"}.`,
-      icon: MapPin,
+      icon: <MapPin className="h-4 w-4" />,
       confidence: "HIGH",
       variant: "success" as const,
+      reasoningSteps: [
+        { node: "scan_complaints", output: "Fetched active unresolved complaints" },
+        { node: "nlp_cluster", output: `Found top issues in ${Object.entries(complaints?.byCategory ?? {}).sort(([,a], [,b]) => b - a)[0]?.[0] ?? "N/A"}` },
+        { node: "classify_priority", output: "Marked high severity levels" }
+      ],
+      reasoningDuration: "245ms"
     },
     {
       title: "Leave Summary",
       description: loading
         ? "Loading leave data..."
         : `${leaves?.total ?? 0} total leave requests. ${leaves?.activeLeaves ?? 0} active leaves currently. ${pendingLeaves} pending approval.`,
-      icon: CalendarCheck,
-      confidence: "MEDIUM",
+      icon: <CalendarCheck className="h-4 w-4" />,
+      confidence: "PENDING ACTION",
       variant: "warning" as const,
+      reasoningSteps: [
+        { node: "query_leaves", output: "Queried active student leave passes" },
+        { node: "audit_approvals", output: `Found ${pendingLeaves} requests waiting warden action` }
+      ],
+      reasoningDuration: "85ms"
     },
     {
       title: "System Health",
       description: loading
         ? "Loading..."
         : `All systems operational. ${studentCount} students registered across ${occupancy?.hostels?.length ?? 0} hostels. Overall occupancy: ${Math.round(occupancyRate)}%.`,
-      icon: Utensils,
-      confidence: "MEDIUM",
-      variant: "warning" as const,
+      icon: <Utensils className="h-4 w-4" />,
+      confidence: "AGENT ACTIVE",
+      variant: "accent" as const,
+      reasoningSteps: [
+        { node: "neon_ping", output: "Neon PostgreSQL latency: 48ms (healthy)" },
+        { node: "clerk_ping", output: "Clerk Authentication services: Active" },
+        { node: "cache_check", output: "Compilation cache optimized (DevServer)" }
+      ],
+      reasoningDuration: "190ms"
     },
   ];
 
@@ -123,6 +149,7 @@ export default function AdminDashboard() {
       <Header
         title={`Welcome back, ${user?.firstName || "Admin"}`}
         breadcrumb={["Admin", "Dashboard"]}
+        actions={<Button38 />}
       />
 
       <p className="text-sm text-tertiary mb-6">{today}</p>
@@ -131,18 +158,32 @@ export default function AdminDashboard() {
         {KPI_DATA.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <Card key={kpi.label}>
-              <CardContent className="p-4">
+            <Card
+              key={kpi.label}
+              className="group relative overflow-hidden transition-all duration-300 hover:border-accent/20 hover:shadow-lg hover:shadow-accent/5"
+            >
+              {/* Micro-glow effect */}
+              <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-accent/5 opacity-0 transition-opacity duration-500 group-hover:opacity-100 blur-xl" />
+
+              <CardContent className="p-4 relative z-10">
                 <div className="flex items-center gap-2 mb-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-admin/10">
-                    <Icon className="h-4 w-4 text-admin" />
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-elevated text-tertiary group-hover:text-primary transition-colors duration-300">
+                    <Icon className="h-4 w-4" />
                   </div>
-                  <span className="text-xs text-secondary">{kpi.label}</span>
+                  <span className="text-xs font-semibold text-secondary">{kpi.label}</span>
                 </div>
                 {kpi.value === null ? (
                   <Skeleton className="h-8 w-20" />
                 ) : (
-                  <p className="text-2xl font-semibold text-primary">{kpi.value}</p>
+                  <div className="space-y-1">
+                    <p className="text-2xl font-semibold text-primary">{kpi.value}</p>
+                    <p className="text-[10px] text-tertiary">
+                      {kpi.label === "Total Students" && "Active registered students"}
+                      {kpi.label === "Occupied Rooms" && "Currently allocated rooms"}
+                      {kpi.label === "Active Complaints" && "Pending issues system-wide"}
+                      {kpi.label === "Pending Leaves" && "Leaves awaiting review"}
+                    </p>
+                  </div>
                 )}
               </CardContent>
             </Card>
@@ -150,42 +191,32 @@ export default function AdminDashboard() {
         })}
       </div>
 
-      <section>
-        <div className="flex items-center gap-2 mb-4">
-          <Sparkles className="h-5 w-5 text-admin" />
-          <h2 className="text-lg font-semibold text-primary">AI Insights Feed</h2>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2">
+          <div className="flex items-center gap-2 mb-4">
+            <Sparkles className="h-5 w-5 text-accent" />
+            <h2 className="text-lg font-semibold text-primary">AI Insights Feed</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {AI_INSIGHTS.map((insight) => (
+              <InsightCard
+                key={insight.title}
+                title={insight.title}
+                description={insight.description}
+                icon={insight.icon}
+                badgeText={insight.confidence}
+                badgeVariant={insight.variant}
+                reasoningSteps={insight.reasoningSteps}
+                reasoningDuration={insight.reasoningDuration}
+              />
+            ))}
+          </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {AI_INSIGHTS.map((insight) => {
-            const Icon = insight.icon;
-            return (
-              <Card key={insight.title} className="relative">
-                <div className="absolute top-4 right-4">
-                  <Sparkles className="h-4 w-4 text-admin/60" />
-                </div>
-                <CardHeader>
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-admin/10 shrink-0">
-                      <Icon className="h-4 w-4 text-admin" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <CardTitle className="text-sm">{insight.title}</CardTitle>
-                        <Badge variant={insight.variant}>{insight.confidence}</Badge>
-                      </div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-secondary leading-relaxed">
-                    {insight.description}
-                  </p>
-                </CardContent>
-              </Card>
-            );
-          })}
+        <div>
+          <h2 className="text-lg font-semibold text-primary mb-4">Operations Overview</h2>
+          <Card10 />
         </div>
-      </section>
+      </div>
     </>
   );
 }

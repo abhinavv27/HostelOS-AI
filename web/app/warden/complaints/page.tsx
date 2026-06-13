@@ -77,78 +77,75 @@ export default function WardenComplaintsPage() {
         breadcrumb={["Warden", "Complaints"]}
       />
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>All Complaints</CardTitle>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-primary">All Complaints</h2>
           <Button variant="secondary" size="sm" onClick={fetchComplaints} disabled={loading}>
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-        </CardHeader>
-        <CardContent className="p-0">
-          {error ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-8 px-4">
-              <AlertCircle className="h-8 w-8 text-danger" />
-              <p className="text-sm text-secondary">{error}</p>
-              <Button variant="secondary" size="sm" onClick={fetchComplaints}>Retry</Button>
-            </div>
-          ) : loading ? (
-            <div className="p-4 space-y-3">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : complaints.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-8">
-              <p className="text-sm text-secondary">No complaints filed yet.</p>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Priority</TableHead>
-                  <TableHead>AI Insight</TableHead>
-                  <TableHead>Date</TableHead>
+        </div>
+
+        {error ? (
+          <Card className="flex flex-col items-center justify-center gap-3 py-8 px-4">
+            <AlertCircle className="h-8 w-8 text-danger" />
+            <p className="text-sm text-secondary">{error}</p>
+            <Button variant="secondary" size="sm" onClick={fetchComplaints}>Retry</Button>
+          </Card>
+        ) : loading ? (
+          <Card className="p-4 space-y-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
+          </Card>
+        ) : complaints.length === 0 ? (
+          <Card className="flex flex-col items-center justify-center gap-2 py-8">
+            <p className="text-sm text-secondary">No complaints filed yet.</p>
+          </Card>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>Category</TableHead>
+                <TableHead>Title</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Priority</TableHead>
+                <TableHead>AI Insight</TableHead>
+                <TableHead>Date</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {complaints.map((c) => (
+                <TableRow key={c.id}>
+                  <TableCell className="font-medium text-primary">{c.user.name}</TableCell>
+                  <TableCell>{c.category}</TableCell>
+                  <TableCell className="text-primary max-w-[200px] truncate">{c.title}</TableCell>
+                  <TableCell>
+                    <Badge variant={STATUS_VARIANT[c.status]}>{c.status.replace("_", " ")}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <span className="text-xs text-secondary">{c.priority}</span>
+                  </TableCell>
+                  <TableCell>
+                    {c.aiInsight ? (
+                      <div className="flex items-center gap-1.5">
+                        <Sparkles className="h-3 w-3 text-accent/60" />
+                        <Badge variant={c.aiInsight.severity === "LOW" ? "neutral" : c.aiInsight.severity === "MEDIUM" ? "warning" : "danger"}>
+                          {c.aiInsight.severity}
+                        </Badge>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-tertiary">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-tertiary whitespace-nowrap">{formatDate(c.createdAt)}</TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {complaints.map((c) => (
-                  <TableRow key={c.id}>
-                    <TableCell className="font-medium text-primary">{c.user.name}</TableCell>
-                    <TableCell>{c.category}</TableCell>
-                    <TableCell className="text-primary max-w-[200px] truncate">{c.title}</TableCell>
-                    <TableCell>
-                      <Badge variant={STATUS_VARIANT[c.status]}>{c.status.replace("_", " ")}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <span className="text-xs text-secondary">{c.priority}</span>
-                    </TableCell>
-                    <TableCell>
-                      {c.aiInsight ? (
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium ${
-                            SEVERITY_COLORS[c.aiInsight.severity] ?? "bg-accent/10 text-accent"
-                          }`}
-                        >
-                          <Sparkles className="h-3 w-3" />
-                          {c.aiInsight.title}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-tertiary">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-tertiary whitespace-nowrap">{formatDate(c.createdAt)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </div>
     </>
   );
 }

@@ -81,97 +81,96 @@ export default function WardenLeavesPage() {
         breadcrumb={["Warden", "Leaves"]}
       />
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Pending & Recent Requests</CardTitle>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-primary">Pending & Recent Requests</h2>
           <Button variant="secondary" size="sm" onClick={fetchLeaves} disabled={loading}>
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-        </CardHeader>
-        <CardContent className="p-0">
-          {error ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-8 px-4">
-              <AlertCircle className="h-8 w-8 text-danger" />
-              <p className="text-sm text-secondary">{error}</p>
-              <Button variant="secondary" size="sm" onClick={fetchLeaves}>Retry</Button>
-            </div>
-          ) : loading ? (
-            <div className="p-4 space-y-3">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : leaves.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-8">
-              <p className="text-sm text-secondary">No leave requests yet.</p>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Room</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead>From</TableHead>
-                  <TableHead>To</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
+        </div>
+
+        {error ? (
+          <Card className="flex flex-col items-center justify-center gap-3 py-8 px-4">
+            <AlertCircle className="h-8 w-8 text-danger" />
+            <p className="text-sm text-secondary">{error}</p>
+            <Button variant="secondary" size="sm" onClick={fetchLeaves}>Retry</Button>
+          </Card>
+        ) : loading ? (
+          <Card className="p-4 space-y-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
+          </Card>
+        ) : leaves.length === 0 ? (
+          <Card className="flex flex-col items-center justify-center gap-2 py-8">
+            <p className="text-sm text-secondary">No leave requests yet.</p>
+          </Card>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Student</TableHead>
+                <TableHead>Room</TableHead>
+                <TableHead>Reason</TableHead>
+                <TableHead>From</TableHead>
+                <TableHead>To</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {leaves.map((req) => (
+                <TableRow key={req.id}>
+                  <TableCell className="font-medium text-primary">{req.user.name}</TableCell>
+                  <TableCell className="font-mono text-xs text-tertiary">{req.user.student?.roomId ?? "-"}</TableCell>
+                  <TableCell className="text-primary max-w-[200px] truncate">{req.reason}</TableCell>
+                  <TableCell>{formatDate(req.startDate)}</TableCell>
+                  <TableCell>{formatDate(req.endDate)}</TableCell>
+                  <TableCell>
+                    <Badge variant={STATUS_VARIANT[req.status]}>{req.status}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    {req.status === "PENDING" ? (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          className="bg-success/10 text-success hover:bg-success/20 border border-success/20"
+                          onClick={() => handleAction(req.id, "approve")}
+                          disabled={actioning === req.id}
+                        >
+                          {actioning === req.id ? (
+                            <RefreshCw className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Check className="h-3 w-3 mr-1" />
+                          )}
+                          Approve
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="bg-danger/10 text-danger hover:bg-danger/20 border border-danger/20"
+                          onClick={() => handleAction(req.id, "reject")}
+                          disabled={actioning === req.id}
+                        >
+                          {actioning === req.id ? (
+                            <RefreshCw className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <X className="h-3 w-3 mr-1" />
+                          )}
+                          Reject
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-tertiary">—</span>
+                    )}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {leaves.map((req) => (
-                  <TableRow key={req.id}>
-                    <TableCell className="font-medium text-primary">{req.user.name}</TableCell>
-                    <TableCell className="font-mono text-xs text-tertiary">{req.user.student?.roomId ?? "-"}</TableCell>
-                    <TableCell className="text-primary max-w-[200px] truncate">{req.reason}</TableCell>
-                    <TableCell>{formatDate(req.startDate)}</TableCell>
-                    <TableCell>{formatDate(req.endDate)}</TableCell>
-                    <TableCell>
-                      <Badge variant={STATUS_VARIANT[req.status]}>{req.status}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      {req.status === "PENDING" ? (
-                        <div className="flex items-center gap-2">
-                          <Button
-                            size="sm"
-                            variant="primary"
-                            className="bg-success/10 text-success hover:bg-success/20"
-                            onClick={() => handleAction(req.id, "approve")}
-                            disabled={actioning === req.id}
-                          >
-                            {actioning === req.id ? (
-                              <RefreshCw className="h-3 w-3 animate-spin" />
-                            ) : (
-                              <Check className="h-3 w-3 mr-1" />
-                            )}
-                            Approve
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="danger"
-                            onClick={() => handleAction(req.id, "reject")}
-                            disabled={actioning === req.id}
-                          >
-                            {actioning === req.id ? (
-                              <RefreshCw className="h-3 w-3 animate-spin" />
-                            ) : (
-                              <X className="h-3 w-3 mr-1" />
-                            )}
-                            Reject
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-tertiary">—</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </div>
     </>
   );
 }

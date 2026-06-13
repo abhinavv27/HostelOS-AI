@@ -34,3 +34,8 @@ out/
 
 # Prisma
 web/app/generated/
+.gstack/
+
+# Logs
+*.log
+*.err

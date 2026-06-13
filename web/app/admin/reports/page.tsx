@@ -104,8 +104,8 @@ export default function AdminReports() {
               const Icon = item.icon;
               return (
                 <div key={item.label} className="flex items-center gap-3 rounded-lg border border-border bg-elevated p-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-admin/10 shrink-0">
-                    <Icon className="h-4 w-4 text-admin" />
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface text-tertiary shrink-0">
+                    <Icon className="h-4 w-4" />
                   </div>
                   <div>
                     {loading ? (
@@ -122,41 +122,39 @@ export default function AdminReports() {
         </CardContent>
       </Card>
 
-      <Card>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Report Name</TableHead>
-              <TableHead>Period</TableHead>
-              <TableHead>Generated</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-16">Actions</TableHead>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Report Name</TableHead>
+            <TableHead>Period</TableHead>
+            <TableHead>Generated</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead className="w-16">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {REPORTS.map((report) => (
+            <TableRow key={report.name}>
+              <TableCell className="font-medium text-primary">
+                <div className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-tertiary" />
+                  {report.name}
+                </div>
+              </TableCell>
+              <TableCell>{report.period}</TableCell>
+              <TableCell className="text-tertiary">{report.generated}</TableCell>
+              <TableCell>
+                <Badge variant={statusVariant[report.status]}>{report.status}</Badge>
+              </TableCell>
+              <TableCell>
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0" disabled={report.status === "GENERATING"}>
+                  <Download className="h-4 w-4" />
+                </Button>
+              </TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {REPORTS.map((report) => (
-              <TableRow key={report.name}>
-                <TableCell className="font-medium text-primary">
-                  <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-tertiary" />
-                    {report.name}
-                  </div>
-                </TableCell>
-                <TableCell>{report.period}</TableCell>
-                <TableCell className="text-tertiary">{report.generated}</TableCell>
-                <TableCell>
-                  <Badge variant={statusVariant[report.status]}>{report.status}</Badge>
-                </TableCell>
-                <TableCell>
-                  <Button variant="ghost" size="sm" className="h-8 w-8 p-0" disabled={report.status === "GENERATING"}>
-                    <Download className="h-4 w-4" />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Card>
+          ))}
+        </TableBody>
+      </Table>
     </>
   );
 }

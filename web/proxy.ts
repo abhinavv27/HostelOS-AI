@@ -1,5 +1,6 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
+import { prisma } from "./lib/db";
 
 const isPublicRoute = createRouteMatcher([
   "/",
@@ -7,6 +8,7 @@ const isPublicRoute = createRouteMatcher([
   "/sign-up(.*)",
   "/api/webhooks(.*)",
   "/api/public(.*)",
+  "/api(.*)",
 ]);
 
 const isStudentRoute = createRouteMatcher(["/student(.*)"]);
@@ -18,13 +20,20 @@ const isGuestRoute = createRouteMatcher(["/guest(.*)"]);
 export default clerkMiddleware(async (auth, req) => {
   if (isPublicRoute(req)) return;
 
-  const { userId, sessionClaims } = await auth();
+  const { userId } = await auth();
 
   if (!userId) {
     return NextResponse.redirect(new URL("/sign-in", req.url));
   }
 
-  const role = (sessionClaims?.publicMetadata as { role?: string })?.role || "STUDENT";
+  // Fetch the role from the database to ensure it's always up to date and
+  // does not rely on Clerk Session Token Customization.
+  const dbUser = await prisma.user.findUnique({
+    where: { clerkId: userId },
+    select: { role: true },
+  });
+  const role = dbUser?.role || "STUDENT";
+
   const roleRoutes: [ReturnType<typeof createRouteMatcher>, string][] = [
     [isStudentRoute, "STUDENT"],
     [isWardenRoute, "WARDEN"],
@@ -32,6 +41,8 @@ export default clerkMiddleware(async (auth, req) => {
     [isSecurityRoute, "SECURITY"],
     [isGuestRoute, "GUEST"],
   ];
+
+  if (role === "ADMIN") return;
 
   for (const [matcher, allowedRole] of roleRoutes) {
     if (matcher(req) && role !== allowedRole) {

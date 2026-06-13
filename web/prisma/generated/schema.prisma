@@ -1,0 +1,292 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  STUDENT
+  WARDEN
+  ADMIN
+  SECURITY
+  GUEST
+}
+
+enum ComplaintStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+}
+
+enum ComplaintPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ComplaintCategory {
+  ELECTRICAL
+  PLUMBING
+  CLEANING
+  FURNITURE
+  NOISE
+  SECURITY
+  OTHER
+}
+
+enum AIStatus {
+  PENDING
+  COMPLETE
+  FAILED
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum GatePassStatus {
+  ACTIVE
+  USED
+  EXPIRED
+  CANCELLED
+}
+
+enum GateAction {
+  ALLOW_ENTRY
+  ALLOW_EXIT
+  DENY_ENTRY
+  DENY_EXIT
+}
+
+enum BillStatus {
+  PENDING
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum BillType {
+  RENT
+  MESS
+  ELECTRICITY
+  MAINTENANCE
+  OTHER
+}
+
+enum MealType {
+  BREAKFAST
+  LUNCH
+  DINNER
+}
+
+enum InsightType {
+  COMPLAINT_INTELLIGENCE
+  MONTHLY_REPORT
+  CROWD_ALERT
+  GATE_VERIFICATION
+}
+
+model User {
+  id             String         @id @default(cuid())
+  clerkId        String         @unique
+  email          String         @unique
+  role           Role           @default(STUDENT)
+  name           String
+  avatarUrl      String?
+  phone          String?
+  student        Student?
+  complaints     Complaint[]
+  leaveRequests  LeaveRequest[]
+  leaveApprovals LeaveRequest[] @relation("LeaveApprover")
+  gatePasses     GatePass[]
+  visitorHost    Visitor[]      @relation("VisitorHost")
+  bills          Bill[]
+  messFeedback   MessFeedback[]
+  gateLogs       GateLog[]      @relation("GateScanner")
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@map("users")
+}
+
+model Student {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  regNo          String   @unique
+  phone          String
+  roomId         String?
+  room           Room?    @relation(fields: [roomId], references: [id])
+  enrollmentYear Int
+  parentName     String?
+  parentPhone    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("students")
+}
+
+model Hostel {
+  id          String   @id @default(cuid())
+  name        String
+  code        String   @unique
+  address     String?
+  totalFloors Int
+  totalRooms  Int
+  rooms       Room[]
+  createdAt   DateTime @default(now())
+
+  @@map("hostels")
+}
+
+model Room {
+  id         String    @id @default(cuid())
+  roomNumber String
+  floor      Int
+  hostelId   String
+  hostel     Hostel    @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  capacity   Int       @default(2)
+  rent       Float     @default(0)
+  students   Student[]
+  createdAt  DateTime  @default(now())
+
+  @@unique([hostelId, roomNumber])
+  @@map("rooms")
+}
+
+model Complaint {
+  id          String             @id @default(cuid())
+  userId      String
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  category    ComplaintCategory?
+  priority    ComplaintPriority  @default(MEDIUM)
+  status      ComplaintStatus    @default(PENDING)
+  aiStatus    AIStatus           @default(PENDING)
+  aiInsightId String?
+  aiInsight   AIInsight?         @relation("ComplaintAI", fields: [aiInsightId], references: [id])
+  imageUrl    String?
+  assignedTo  String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@map("complaints")
+}
+
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  userId       String
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startDate    DateTime
+  endDate      DateTime
+  reason       String
+  status       LeaveStatus @default(PENDING)
+  approvedById String?
+  approvedBy   User?       @relation("LeaveApprover", fields: [approvedById], references: [id])
+  gatePasses   GatePass[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@map("leave_requests")
+}
+
+model GatePass {
+  id             String         @id @default(cuid())
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  leaveRequestId String?
+  leaveRequest   LeaveRequest?  @relation(fields: [leaveRequestId], references: [id])
+  qrToken        String         @unique
+  status         GatePassStatus @default(ACTIVE)
+  validFrom      DateTime
+  validUntil     DateTime
+  usedAt         DateTime?
+  gateLogs       GateLog[]
+  createdAt      DateTime       @default(now())
+
+  @@map("gate_passes")
+}
+
+model GateLog {
+  id          String     @id @default(cuid())
+  gatePassId  String
+  gatePass    GatePass   @relation(fields: [gatePassId], references: [id], onDelete: Cascade)
+  scannedById String?
+  scannedBy   User?      @relation("GateScanner", fields: [scannedById], references: [id])
+  action      GateAction
+  decision    String
+  reasoning   Json?
+  createdAt   DateTime   @default(now())
+
+  @@map("gate_logs")
+}
+
+model Visitor {
+  id         String    @id @default(cuid())
+  name       String
+  phone      String
+  email      String?
+  purpose    String
+  hostId     String
+  host       User      @relation("VisitorHost", fields: [hostId], references: [id], onDelete: Cascade)
+  status     String    @default("PENDING")
+  qrToken    String?   @unique
+  validFrom  DateTime?
+  validUntil DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@map("visitors")
+}
+
+model Bill {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Float
+  type      BillType
+  status    BillStatus @default(PENDING)
+  dueDate   DateTime
+  paidAt    DateTime?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("bills")
+}
+
+model MessFeedback {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating    Int
+  comment   String?
+  mealType  MealType
+  date      DateTime @default(now())
+  createdAt DateTime @default(now())
+
+  @@map("mess_feedback")
+}
+
+model AIInsight {
+  id                String      @id @default(cuid())
+  type              InsightType
+  title             String
+  content           String
+  severity          String      @default("INFO")
+  sourceTrace       Json?
+  relatedEntityId   String?
+  relatedEntityType String?
+  complaints        Complaint[] @relation("ComplaintAI")
+  createdAt         DateTime    @default(now())
+
+  @@map("ai_insights")
+}

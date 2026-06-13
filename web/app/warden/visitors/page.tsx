@@ -70,76 +70,75 @@ export default function WardenVisitorsPage() {
         breadcrumb={["Warden", "Visitors"]}
       />
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>All Visitor Requests</CardTitle>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-primary">All Visitor Requests</h2>
           <Button variant="secondary" size="sm" onClick={fetchVisitors} disabled={loading}>
             <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
-        </CardHeader>
-        <CardContent className="p-0">
-          {error ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-8 px-4">
-              <AlertCircle className="h-8 w-8 text-danger" />
-              <p className="text-sm text-secondary">{error}</p>
-              <Button variant="secondary" size="sm" onClick={fetchVisitors}>Retry</Button>
-            </div>
-          ) : loading ? (
-            <div className="p-4 space-y-3">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : visitors.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 py-8">
-              <p className="text-sm text-secondary">No visitor requests yet.</p>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Visitor</TableHead>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead>Purpose</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Actions</TableHead>
+        </div>
+
+        {error ? (
+          <Card className="flex flex-col items-center justify-center gap-3 py-8 px-4">
+            <AlertCircle className="h-8 w-8 text-danger" />
+            <p className="text-sm text-secondary">{error}</p>
+            <Button variant="secondary" size="sm" onClick={fetchVisitors}>Retry</Button>
+          </Card>
+        ) : loading ? (
+          <Card className="p-4 space-y-3">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
+          </Card>
+        ) : visitors.length === 0 ? (
+          <Card className="flex flex-col items-center justify-center gap-2 py-8">
+            <p className="text-sm text-secondary">No visitor requests yet.</p>
+          </Card>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Visitor</TableHead>
+                <TableHead>Student</TableHead>
+                <TableHead>Phone</TableHead>
+                <TableHead>Purpose</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {visitors.map((v) => (
+                <TableRow key={v.id}>
+                  <TableCell className="font-medium text-primary">{v.name}</TableCell>
+                  <TableCell>{v.host.name}</TableCell>
+                  <TableCell className="font-mono text-xs text-tertiary">{v.phone}</TableCell>
+                  <TableCell>{v.purpose}</TableCell>
+                  <TableCell className="whitespace-nowrap">{formatDate(v.createdAt)}</TableCell>
+                  <TableCell>
+                    <Badge variant={STATUS_VARIANT[v.status]}>{v.status}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    {v.status === "PENDING" ? (
+                      <div className="flex items-center gap-2">
+                        <Button size="sm" className="bg-success/10 text-success hover:bg-success/20 border border-success/20">
+                          Approve
+                        </Button>
+                        <Button size="sm" variant="secondary" className="bg-danger/10 text-danger hover:bg-danger/20 border border-danger/20">
+                          Reject
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-tertiary">—</span>
+                    )}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {visitors.map((v) => (
-                  <TableRow key={v.id}>
-                    <TableCell className="font-medium text-primary">{v.name}</TableCell>
-                    <TableCell>{v.host.name}</TableCell>
-                    <TableCell className="font-mono text-xs text-tertiary">{v.phone}</TableCell>
-                    <TableCell>{v.purpose}</TableCell>
-                    <TableCell className="whitespace-nowrap">{formatDate(v.createdAt)}</TableCell>
-                    <TableCell>
-                      <Badge variant={STATUS_VARIANT[v.status]}>{v.status}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      {v.status === "PENDING" ? (
-                        <div className="flex items-center gap-2">
-                          <Button size="sm" variant="primary" className="bg-success/10 text-success hover:bg-success/20">
-                            Approve
-                          </Button>
-                          <Button size="sm" variant="danger">
-                            Reject
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-tertiary">—</span>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </div>
     </>
   );
 }

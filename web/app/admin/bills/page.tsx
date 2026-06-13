@@ -70,9 +70,9 @@ export default function AdminBills() {
     .reduce((sum, b) => sum + parseFloat(b.amount || "0"), 0);
 
   const SUMMARY = [
-    { label: "Total Collected", value: `$${totalCollected.toFixed(2)}`, icon: DollarSign, color: "text-success" },
-    { label: "Pending", value: `$${totalPending.toFixed(2)}`, icon: Clock, color: "text-warning" },
-    { label: "Overdue", value: `$${totalOverdue.toFixed(2)}`, icon: AlertTriangle, color: "text-danger" },
+    { label: "Total Collected", value: `\u20B9${totalCollected.toFixed(2)}`, icon: DollarSign, color: "text-success" },
+    { label: "Pending", value: `\u20B9${totalPending.toFixed(2)}`, icon: Clock, color: "text-warning" },
+    { label: "Overdue", value: `\u20B9${totalOverdue.toFixed(2)}`, icon: AlertTriangle, color: "text-danger" },
   ];
 
   return (
@@ -86,11 +86,12 @@ export default function AdminBills() {
         {SUMMARY.map((item) => {
           const Icon = item.icon;
           return (
-            <Card key={item.label}>
-              <CardContent className="p-4">
+            <Card key={item.label} className="group relative overflow-hidden transition-all duration-300 hover:border-accent/20 hover:shadow-lg hover:shadow-accent/5">
+              <div className="absolute -right-4 -top-4 h-24 w-24 rounded-full bg-accent/5 opacity-0 transition-opacity duration-500 group-hover:opacity-100 blur-xl" />
+              <CardContent className="p-4 relative z-10">
                 <div className="flex items-center gap-2 mb-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-admin/10">
-                    <Icon className={`h-4 w-4 ${item.color}`} />
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-elevated text-tertiary group-hover:text-primary transition-colors duration-300">
+                    <Icon className="h-4 w-4" />
                   </div>
                   <span className="text-xs text-secondary">{item.label}</span>
                 </div>
@@ -105,67 +106,65 @@ export default function AdminBills() {
         })}
       </div>
 
-      <Card>
-        {loading ? (
-          <div className="p-4 space-y-3">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-4">
-                <Skeleton className="h-5 w-32" />
-                <Skeleton className="h-5 w-20" />
-                <Skeleton className="h-5 w-16" />
-                <Skeleton className="h-5 w-24" />
-                <Skeleton className="h-5 w-16" />
-              </div>
-            ))}
-          </div>
-        ) : error ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <AlertCircle className="h-8 w-8 text-danger mb-3" />
-            <p className="text-sm text-secondary mb-1">Failed to load bills</p>
-            <p className="text-xs text-tertiary mb-4">{error}</p>
-            <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
-              Retry
-            </Button>
-          </div>
-        ) : bills.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center">
-            <Receipt className="h-8 w-8 text-tertiary mb-3" />
-            <p className="text-sm text-secondary mb-1">No bills found</p>
-            <p className="text-xs text-tertiary">Bills will appear here once generated</p>
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Student</TableHead>
-                <TableHead>Bill Type</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Due Date</TableHead>
-                <TableHead>Status</TableHead>
+      {loading ? (
+        <Card className="p-4 space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex items-center gap-4">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-5 w-20" />
+              <Skeleton className="h-5 w-16" />
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="h-5 w-16" />
+            </div>
+          ))}
+        </Card>
+      ) : error ? (
+        <Card className="flex flex-col items-center justify-center py-12 text-center">
+          <AlertCircle className="h-8 w-8 text-danger mb-3" />
+          <p className="text-sm text-secondary mb-1">Failed to load bills</p>
+          <p className="text-xs text-tertiary mb-4">{error}</p>
+          <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
+            Retry
+          </Button>
+        </Card>
+      ) : bills.length === 0 ? (
+        <Card className="flex flex-col items-center justify-center py-12 text-center">
+          <Receipt className="h-8 w-8 text-tertiary mb-3" />
+          <p className="text-sm text-secondary mb-1">No bills found</p>
+          <p className="text-xs text-tertiary">Bills will appear here once generated</p>
+        </Card>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Student</TableHead>
+              <TableHead>Bill Type</TableHead>
+              <TableHead>Amount</TableHead>
+              <TableHead>Due Date</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {bills.map((bill) => (
+              <TableRow key={bill.id}>
+                <TableCell className="font-medium text-primary">{bill.user.name}</TableCell>
+                <TableCell>{bill.type}</TableCell>
+                <TableCell>{'\u20B9'}{parseFloat(bill.amount || "0").toFixed(2)}</TableCell>
+                <TableCell className="text-tertiary">
+                  {new Date(bill.dueDate).toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </TableCell>
+                <TableCell>
+                  <Badge variant={statusVariant[bill.status] ?? "neutral"}>{bill.status}</Badge>
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {bills.map((bill) => (
-                <TableRow key={bill.id}>
-                  <TableCell className="font-medium text-primary">{bill.user.name}</TableCell>
-                  <TableCell>{bill.type}</TableCell>
-                  <TableCell>${parseFloat(bill.amount || "0").toFixed(2)}</TableCell>
-                  <TableCell className="text-tertiary">
-                    {new Date(bill.dueDate).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={statusVariant[bill.status] ?? "neutral"}>{bill.status}</Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </Card>
+            ))}
+          </TableBody>
+        </Table>
+      )}
     </>
   );
 }

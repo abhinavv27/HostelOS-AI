@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { cn } from "@/lib/cn";
 import type { Role } from "@/lib/constants";
+import { useUser } from "@clerk/nextjs";
 import {
   GraduationCap,
   Shield,
@@ -93,20 +95,34 @@ interface SidebarProps {
 }
 
 export function Sidebar({ role, currentPath, userName, onSignOut }: SidebarProps) {
+  const { user } = useUser();
+  const [isOpen, setIsOpen] = useState(false);
+
   const accent = ROLE_ACCENT[role];
   const RoleIcon = ROLE_ICON[role];
   const items = NAV_ITEMS[role];
 
+  const actualRole = (user?.publicMetadata?.role as Role) || "STUDENT";
+  const isActualAdmin = actualRole === "ADMIN";
+
+  const portals = [
+    { label: "Admin Portal", href: "/admin", role: "ADMIN" as Role },
+    { label: "Warden Portal", href: "/warden", role: "WARDEN" as Role },
+    { label: "Student Portal", href: "/student", role: "STUDENT" as Role },
+    { label: "Security Portal", href: "/security", role: "SECURITY" as Role },
+    { label: "Guest Portal", href: "/guest", role: "GUEST" as Role },
+  ];
+
   return (
     <aside className="fixed left-0 top-0 z-40 flex h-full w-60 flex-col border-r border-border bg-base">
-      <div className={cn("flex items-center gap-2 border-b border-border px-5 py-4")}>
-        <div className={cn("flex h-8 w-8 items-center justify-center rounded-lg", `bg-${accent}/10`)}>
-          <RoleIcon className={cn("h-4 w-4", `text-${accent}`)} />
+      <div className="flex items-center gap-2 border-b border-border px-5 py-4">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-subtle">
+          <RoleIcon className="h-4 w-4 text-accent" />
         </div>
         <span className="text-sm font-semibold tracking-tight text-primary">HostelOS</span>
       </div>
 
-      <nav className="flex-1 space-y-1 px-3 py-4">
+      <nav className="flex-1 space-y-1 py-4">
         {items.map((item) => {
           const Icon = item.icon;
           const isActive = currentPath === item.href;
@@ -116,19 +132,62 @@ export function Sidebar({ role, currentPath, userName, onSignOut }: SidebarProps
               key={item.href}
               href={item.href}
               className={cn(
-                "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "group flex items-center gap-3 px-5 py-2 text-sm font-medium transition-all border-l-2",
                 isActive
-                  ? cn(`bg-${accent}/10`, `text-${accent}`)
-                  : "text-secondary hover:bg-elevated hover:text-primary"
+                  ? "bg-accent-subtle text-primary border-accent"
+                  : "border-transparent text-secondary hover:bg-elevated hover:text-primary"
               )}
             >
-              <Icon className="h-4 w-4 shrink-0" />
+              <Icon className={cn("h-4 w-4 shrink-0 transition-colors", isActive ? "text-accent" : "text-tertiary group-hover:text-secondary")} />
               <span>{item.label}</span>
-              {isActive && <ChevronRight className={cn("ml-auto h-3.5 w-3.5", `text-${accent}`)} />}
+              {isActive && <ChevronRight className="ml-auto h-3.5 w-3.5 text-accent" />}
             </Link>
           );
         })}
       </nav>
+
+      {isActualAdmin && (
+        <div className="border-t border-border px-4 py-3">
+          <label className="mb-1.5 block text-[10px] font-semibold uppercase tracking-wider text-tertiary">
+            Switch Portal
+          </label>
+          <div className="relative">
+            <button
+              onClick={() => setIsOpen(!isOpen)}
+              className="flex w-full items-center justify-between rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-primary hover:border-border-hover transition-colors"
+            >
+              <div className="flex items-center gap-2">
+                <div className="h-1.5 w-1.5 rounded-full bg-accent" />
+                <span>{role.charAt(0) + role.slice(1).toLowerCase()} Portal</span>
+              </div>
+              <ChevronRight className={cn("h-3 w-3 text-secondary transition-transform", isOpen ? "rotate-90" : "")} />
+            </button>
+            {isOpen && (
+              <div className="absolute bottom-full left-0 z-50 mb-1 w-full rounded-lg border border-border bg-surface p-1 shadow-lg">
+                {portals.map((p) => {
+                  const isCurrent = p.role === role;
+                  return (
+                    <Link
+                      key={p.role}
+                      href={p.href}
+                      onClick={() => setIsOpen(false)}
+                      className={cn(
+                        "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium transition-colors",
+                        isCurrent
+                          ? "bg-accent-subtle text-accent"
+                          : "text-secondary hover:bg-elevated hover:text-primary"
+                      )}
+                    >
+                      <div className={cn("h-1.5 w-1.5 rounded-full", isCurrent ? "bg-accent" : "bg-tertiary")} />
+                      {p.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="border-t border-border p-3">
         <div className="flex items-center gap-3 rounded-lg px-3 py-2">
