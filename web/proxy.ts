@@ -1,4 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { NextResponse } from "next/server";
 
 const isPublicRoute = createRouteMatcher([
   "/",
@@ -20,7 +21,7 @@ export default clerkMiddleware(async (auth, req) => {
   const { userId, sessionClaims } = await auth();
 
   if (!userId) {
-    return Response.redirect(new URL("/sign-in", req.url));
+    return NextResponse.redirect(new URL("/sign-in", req.url));
   }
 
   const role = (sessionClaims?.publicMetadata as { role?: string })?.role || "STUDENT";
@@ -41,7 +42,7 @@ export default clerkMiddleware(async (auth, req) => {
         SECURITY: "/security",
         GUEST: "/guest",
       };
-      return Response.redirect(new URL(redirectMap[role] || "/", req.url));
+      return NextResponse.redirect(new URL(redirectMap[role] || "/", req.url));
     }
   }
 
@@ -53,7 +54,7 @@ export default clerkMiddleware(async (auth, req) => {
       SECURITY: "/security",
       GUEST: "/guest",
     };
-    return Response.redirect(new URL(redirectMap[role] || "/student", req.url));
+    return NextResponse.redirect(new URL(redirectMap[role] || "/student", req.url));
   }
 });
 
